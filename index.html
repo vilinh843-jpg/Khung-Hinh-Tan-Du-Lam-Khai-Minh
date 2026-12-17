@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khung Hình Tàn Dư — Mưa Đêm Thượng Hải · Thế Giới Nhập Vai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0A0B0F;
+      --bg-elevated: #12141C;
+      --bg-card: rgba(20, 23, 32, 0.88);
+      --bg-card-hover: rgba(26, 30, 42, 0.94);
+      --bg-input: #0D0F15;
+      --border-subtle: rgba(216, 166, 87, 0.14);
+      --border-strong: rgba(216, 166, 87, 0.34);
+      --border-wine: rgba(179, 54, 73, 0.42);
+
+      --text-primary: #F4F0E8;
+      --text-secondary: #C5C0B6;
+      --text-muted: #98A0B0;
+
+      --amber: #D8A657;
+      --amber-soft: rgba(216, 166, 87, 0.14);
+      --wine: #B33649;
+      --wine-bright: #D6576A;
+      --wine-soft: rgba(179, 54, 73, 0.16);
+      --rain: #6B9BAE;
+      --rain-soft: rgba(107, 155, 174, 0.15);
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 20px 48px rgba(0, 0, 0, 0.52);
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.7;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Atmospheric Dark Editorial Background (Rain + Amber Glow + Subtle CRT Frame) */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 68% 48% at 18% 8%, rgba(216, 166, 87, 0.08), transparent 60%),
+        radial-gradient(ellipse 56% 45% at 84% 22%, rgba(179, 54, 73, 0.10), transparent 62%),
+        radial-gradient(ellipse 60% 50% at 50% 95%, rgba(107, 155, 174, 0.07), transparent 65%);
+    }
+
+    .scanline-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.035;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.45) 0px,
+        rgba(255, 255, 255, 0.45) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+
+    .rain-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+      opacity: 0.24;
+    }
+
+    .rain-streak {
+      position: absolute;
+      top: -120px;
+      width: 1px;
+      height: 84px;
+      background: linear-gradient(to bottom, transparent, rgba(216, 166, 87, 0.22), rgba(244, 240, 232, 0.35));
+      animation: rainFall linear infinite;
+    }
+
+    @keyframes rainFall {
+      0% { transform: translate3d(0, -120px, 0) skewX(-10deg); opacity: 0; }
+      15% { opacity: 0.8; }
+      85% { opacity: 0.6; }
+      100% { transform: translate3d(-40px, 110vh, 0) skewX(-10deg); opacity: 0; }
+    }
+
+    /* Accessible Focus Rings */
+    :focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      background: var(--amber);
+      color: #0A0B0F;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      z-index: 100;
+    }
+    .skip-link:focus { left: 16px; }
+
+    /* Navigation */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(10, 11, 15, 0.84);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .nav-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 20px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(135deg, rgba(216, 166, 87, 0.16), rgba(179, 54, 73, 0.22));
+      display: grid;
+      place-items: center;
+      color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      transition: color 200ms var(--ease), background 200ms var(--ease);
+      cursor: pointer;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-cta {
+      background: var(--wine) !important;
+      color: #FFF !important;
+      font-weight: 600 !important;
+      padding: 10px 16px !important;
+      margin-left: 6px;
+    }
+    .nav-cta:hover {
+      background: var(--wine-bright) !important;
+    }
+
+    /* Layout Container */
+    main {
+      position: relative;
+      z-index: 2;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 20px 96px;
+    }
+
+    section {
+      padding: 64px 0 24px;
+      scroll-margin-top: 76px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 48px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border: 1px solid var(--border-strong);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin-bottom: 18px;
+      color: #FAF6EE;
+    }
+
+    .hero h1 span {
+      color: var(--amber);
+      font-style: italic;
+    }
+
+    .hero-lead {
+      font-size: 1.03rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin-bottom: 24px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+    }
+    .pill-wine {
+      border-color: var(--border-wine);
+      background: var(--wine-soft);
+      color: #F4B3BD;
+    }
+    .pill-amber {
+      border-color: var(--border-strong);
+      background: var(--amber-soft);
+      color: #F0CFA0;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 12px 22px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 180ms var(--ease), background 200ms var(--ease), border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+    }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--wine), #8C2132);
+      color: #FFF;
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 28px rgba(179, 54, 73, 0.34);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--wine-bright), var(--wine));
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: rgba(255, 255, 255, 0.14);
+      min-height: 44px;
+      padding: 9px 16px;
+      font-size: 0.85rem;
+    }
+    .btn-ghost:hover {
+      color: var(--text-primary);
+      border-color: var(--amber);
+      background: rgba(216, 166, 87, 0.08);
+    }
+
+    /* Hero Cinema Card */
+    .cinema-frame {
+      background: linear-gradient(160deg, rgba(22, 25, 36, 0.94), rgba(12, 14, 20, 0.96));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cinema-frame::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--amber), var(--wine), var(--rain));
+    }
+
+    .frame-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--amber);
+      margin-bottom: 16px;
+      letter-spacing: 0.06em;
+    }
+
+    .rec-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--wine-bright);
+    }
+
+    .rec-dot::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--wine-bright);
+      box-shadow: 0 0 8px var(--wine-bright);
+    }
+
+    .cinema-quote {
+      font-family: var(--font-display);
+      font-size: 1.42rem;
+      font-style: italic;
+      line-height: 1.48;
+      color: #FAF6EE;
+      margin-bottom: 18px;
+    }
+
+    .cinema-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .stat-val {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 2px;
+      display: block;
+    }
+
+    /* Section Headings */
+    .section-head {
+      margin-bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .section-kicker {
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+      font-weight: 700;
+      color: #FAF6EE;
+      line-height: 1.15;
+    }
+
+    .section-desc {
+      color: var(--text-secondary);
+      max-width: 640px;
+      font-size: 0.96rem;
+      margin-top: 6px;
+    }
+
+    /* Timeline & Places */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .timeline-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      position: relative;
+      transition: border-color 220ms var(--ease), transform 220ms var(--ease);
+    }
+
+    .timeline-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .timeline-step {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .timeline-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #FAF6EE;
+    }
+
+    .timeline-card p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .places-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .place-card {
+      background: rgba(18, 20, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .place-card h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    .place-card p {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Character Filters & Grid */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 200ms var(--ease);
+    }
+
+    .filter-btn:hover {
+      border-color: var(--amber);
+      color: var(--text-primary);
+    }
+
+    .filter-btn.active {
+      background: var(--wine);
+      border-color: var(--wine-bright);
+      color: #FFF;
+      font-weight: 600;
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .char-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+      transition: border-color 220ms var(--ease), transform 220ms var(--ease);
+    }
+
+    .char-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .char-card[data-accent="wine"] { border-top: 3px solid var(--wine); }
+    .char-card[data-accent="amber"] { border-top: 3px solid var(--amber); }
+    .char-card[data-accent="rain"] { border-top: 3px solid var(--rain); }
+
+    .char-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .char-name {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #FAF6EE;
+      line-height: 1.15;
+    }
+
+    .char-cn {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .char-age {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--amber);
+      white-space: nowrap;
+    }
+
+    .char-role {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--wine-bright);
+      letter-spacing: 0.02em;
+    }
+    .char-card[data-accent="amber"] .char-role { color: var(--amber); }
+    .char-card[data-accent="rain"] .char-role { color: var(--rain); }
+
+    .char-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .char-meta {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .char-meta strong { color: var(--text-primary); font-weight: 600; }
+
+    /* Opening Scenes */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 14px;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 200ms var(--ease);
+    }
+
+    .tab-btn:hover {
+      border-color: var(--amber);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: #FAF6EE;
+      font-weight: 600;
+    }
+
+    .scene-header {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--amber);
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(216, 166, 87, 0.07);
+      border-left: 3px solid var(--amber);
+    }
+
+    .scene-body {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      white-space: pre-line;
+      line-height: 1.8;
+      margin-bottom: 20px;
+    }
+
+    /* XML Profile Builder */
+    .builder-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .helper {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(216, 166, 87, 0.16);
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    .xml-box {
+      position: sticky;
+      top: 86px;
+      background: #0D1017;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .xml-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .xml-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--amber);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .xml-code {
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      line-height: 1.65;
+      color: #EAE4D7;
+      background: #08090D;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 16px;
+    }
+
+    .xml-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Guide & Commands */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .guide-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+
+    .guide-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      color: var(--amber);
+      margin-bottom: 10px;
+    }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .guide-list li {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .guide-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--wine-bright);
+    }
+
+    .cmd-table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.88rem;
+    }
+
+    th {
+      color: var(--amber);
+      font-weight: 600;
+      background: rgba(216, 166, 87, 0.06);
+    }
+
+    td { color: var(--text-secondary); }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.07);
+      color: #F3D9A4;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Transfer Prompt Box */
+    .prompt-pre {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.65;
+      color: #DCD7CC;
+      background: #08090D;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      max-height: 360px;
+      overflow: auto;
+      white-space: pre-wrap;
+      margin-bottom: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 90;
+      background: #171B26;
+      color: #FAF6EE;
+      border: 1px solid var(--amber);
+      border-left: 4px solid var(--wine-bright);
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 220ms var(--ease), transform 220ms var(--ease);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      position: relative;
+      z-index: 2;
+      border-top: 1px solid var(--border-subtle);
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .hero { grid-template-columns: 1fr; padding-top: 48px; }
+      .timeline-grid { grid-template-columns: repeat(2, 1fr); }
+      .places-grid { grid-template-columns: repeat(2, 1fr); }
+      .char-grid { grid-template-columns: repeat(2, 1fr); }
+      .builder-grid { grid-template-columns: 1fr; }
+      .xml-box { position: static; }
+    }
+
+    @media (max-width: 720px) {
+      .nav-inner { padding: 10px 14px; flex-direction: column; align-items: flex-start; }
+      .nav-links { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+      .nav-links a { white-space: nowrap; }
+      .timeline-grid,
+      .places-grid,
+      .char-grid,
+      .guide-grid,
+      .form-row-2 { grid-template-columns: 1fr; }
+      section { padding: 48px 0 18px; }
+      .panel { padding: 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .rain-layer { display: none; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Bỏ qua đến nội dung chính</a>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="scanline-overlay" aria-hidden="true"></div>
+  <div class="rain-layer" id="rainLayer" aria-hidden="true"></div>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8"></path>
+            <path d="M12 19v2"></path>
+            <path d="M7 9l4 3-4 3"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Khung Hình Tàn Dư</span>
+          <span class="brand-sub">Thượng Hải · Chín Năm Sau</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#world">Bối cảnh</a>
+        <a href="#characters">Nhân vật</a>
+        <a href="#openings">Mở màn</a>
+        <a href="#guide">Hướng dẫn</a>
+        <a href="#transfer">Chuyển sinh</a>
+        <a href="#profile" class="nav-cta">Lập Hồ Sơ XML</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div>
+        <div class="eyebrow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          Thượng Hải · Tinh Dạ Truyền Thông &amp; Quảng Cáo
+        </div>
+        <h1>Khung Hình <span>Tàn Dư</span></h1>
+        <p class="hero-lead">
+          Thuở nhỏ, bạn nhìn thấy cậu ấy trong khung hình TV rực sáng của một gia đình nghệ sĩ hoàn mỹ. Năm cấp 3, bạn nói mình thích cậu, để rồi trở thành chiếc cầu nối giúp cậu theo đuổi người khác. Chín năm sau giữa mưa đêm Thượng Hải, khi bạn đã hoàn toàn bước qua quá khứ và sắp tiến tới hôn nhân — cậu ấy lại đứng ngay trước bàn làm việc của bạn, với tư cách nhân viên dưới quyền.
+        </p>
+        <div class="tag-row">
+          <span class="pill pill-wine">Truy Thê Hỏa Tá Tràng</span>
+          <span class="pill pill-amber">Slow Burn Tâm Lý</span>
+          <span class="pill">Nam9 Chiếm Hữu × Nữ9 Bức Tường Sắt</span>
+          <span class="pill">FemPOV · Switch 2 Chiều</span>
+          <span class="pill">Mở Route: Kỷ Hoài Xuyên &amp; Bùi Tự An</span>
+        </div>
+        <div class="hero-actions">
+          <a href="#profile" class="btn btn-primary">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            Lập Hồ Sơ Xuất XML
+          </a>
+          <a href="#openings" class="btn btn-secondary">Xem 3 Cảnh Mở Màn</a>
+        </div>
+      </div>
+
+      <aside class="cinema-frame" aria-label="Tóm tắt bầu không khí">
+        <div class="frame-meta">
+          <span>CH-19 · SHANGHAI RAIN</span>
+          <span class="rec-dot">09 YEARS LATER</span>
+        </div>
+        <p class="cinema-quote">
+          “Chín năm trước, tôi từng đứng dưới ánh đèn xem anh là cả bầu trời. Chín năm sau, mời anh nộp lại bản kịch bản trước mười giờ sáng mai.”
+        </p>
+        <div class="cinema-stats">
+          <div class="stat-box">
+            <span class="stat-label">Vai trò của bạn</span>
+            <span class="stat-val">Tổ trưởng Sáng tạo</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Độ tuổi nhân vật bạn</span>
+            <span class="stat-val">Để mở (Trưởng thành)</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Tuyến chính &amp; Mở</span>
+            <span class="stat-val">1 NAH + 2 Route Mở</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Trọng tâm</span>
+            <span class="stat-val">Tâm lý · Hỏa Tá Tràng</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- WORLD & TIMELINE -->
+    <section id="world">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Dòng Thời Gian &amp; Bối Cảnh</div>
+          <h2 class="section-title">Chín Năm Của Một Khung Hình Vỡ</h2>
+          <p class="section-desc">Từ ánh đèn truyền hình tuổi thơ đến tầng 19 đầy mưa của Tinh Dạ Truyền Thông tại Khu Tĩnh An, Thượng Hải.</p>
+        </div>
+      </div>
+
+      <div class="timeline-grid" id="timelineGrid"></div>
+
+      <div class="section-kicker" style="margin-bottom: 12px;">Năm Không Gian Cốt Lõi</div>
+      <div class="places-grid" id="placesGrid"></div>
+    </section>
+
+    <!-- CHARACTERS -->
+    <section id="characters">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Hồ Sơ Nhân Vật</div>
+          <h2 class="section-title">Sáu Gương Mặt Giữa Đêm Mưa</h2>
+          <p class="section-desc">Một kẻ đến muộn phải trả giá trong ngọn lửa hối hận, hai lựa chọn mới rộng mở, một người bạn cũ lương thiện và hai bóng ma đời thực.</p>
+        </div>
+        <div class="filter-bar" role="tablist" aria-label="Lọc nhóm nhân vật">
+          <button type="button" class="filter-btn active" data-filter="all">Tất cả (6)</button>
+          <button type="button" class="filter-btn" data-filter="ml">Nam chính</button>
+          <button type="button" class="filter-btn" data-filter="route">Tuyến mở</button>
+          <button type="button" class="filter-btn" data-filter="catalyst">Xúc tác &amp; Ngòi nổ</button>
+        </div>
+      </div>
+
+      <div class="char-grid" id="charGrid"></div>
+    </section>
+
+    <!-- OPENING SCENES -->
+    <section id="openings">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Khởi Đầu Câu Chuyện</div>
+          <h2 class="section-title">Ba Kịch Bản Mở Màn Tham Khảo</h2>
+          <p class="section-desc">Bạn có thể dùng Cảnh 1 làm mặc định sau khi gửi hồ sơ XML, hoặc sao chép Cảnh 2 / Cảnh 3 để bước thẳng vào tình huống căng thẳng hơn.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="tab-row" id="sceneTabs" role="tablist" aria-label="Chọn cảnh mở màn"></div>
+        <div class="scene-header" id="sceneHeader"></div>
+        <div class="scene-body" id="sceneBody"></div>
+        <div class="xml-actions">
+          <button type="button" class="btn btn-secondary" id="copySceneBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            Sao chép cảnh mở màn này
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- XML PROFILE BUILDER -->
+    <section id="profile">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Thiết Lập Nữ Chính (FemPOV)</div>
+          <h2 class="section-title">Lập Hồ Sơ Nhân Vật · Xuất Khối XML</h2>
+          <p class="section-desc">Điền thông tin nhân vật của bạn để tạo khối XML chuẩn chỉnh. Bí mật riêng được giữ kín hoàn toàn cho tới khi bạn tự để lộ trong câu chuyện.</p>
+        </div>
+      </div>
+
+      <div class="builder-grid">
+        <form class="panel" id="profileForm" onsubmit="return false;">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="pName">Tên nhân vật của bạn</label>
+              <input type="text" id="pName" placeholder="Ví dụ: Thẩm Nghiễn / Tô Thanh Hòa..." />
+            </div>
+            <div class="form-group">
+              <label for="pAge">Độ tuổi (Tùy chọn — Nên để trống)</label>
+              <input type="text" id="pAge" placeholder="Để trống = để mở (trưởng thành)" />
+              <span class="helper">Mặc định luôn xuất <code>để mở (trưởng thành)</code> nếu bạn không điền.</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="pPronouns">Cách xưng hô với từng người</label>
+            <input type="text" id="pPronouns" placeholder="Ví dụ: Tôi - cậu với Lâm Khải Minh; em - anh với Kỷ Hoài Xuyên; chị - em với Bùi Tự An" />
+          </div>
+
+          <div class="form-group">
+            <label for="pLook">Ngoại hình &amp; Khí chất công sở</label>
+            <textarea id="pLook" placeholder="Ví dụ: Tóc đen dài buộc thấp gọn gàng, hay mặc sơ mi lụa và blazer tối màu, ánh mắt điềm tĩnh khó đoán..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="pTraits">Phong cách "Bức Tường Sắt" &amp; Cách làm việc</label>
+            <textarea id="pTraits" placeholder="Ví dụ: Rạch ròi công tư, lịch sự nhưng lạnh nhạt với Lâm Khải Minh, không bao giờ nhắc chuyện cũ, làm việc sắc bén dứt khoát..."></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="pKy">Quan hệ hiện tại với Kỷ Hoài Xuyên</label>
+              <select id="pKy">
+                <option value="Đang mập mờ sâu sắc, sắp hẹn ăn tối ra mắt gia đình và cân nhắc tiến tới hôn nhân">Mập mờ sâu sắc · Tính chuyện hôn nhân</option>
+                <option value="Đã nhận lời tìm hiểu nghiêm túc, cảm thấy rất an toàn và tôn trọng anh ấy">Tìm hiểu nghiêm túc · Rất có thiện cảm</option>
+                <option value="Còn hơi do dự vì vết thương cũ nhưng đánh giá cao sự chín chắn của anh ấy">Hơi do dự · Đang cân nhắc kỹ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pBui">Mức độ thân thiết với Bùi Tự An</label>
+              <select id="pBui">
+                <option value="Coi như đàn em lanh lợi phòng bên, biết cậu hay trêu chọc nhưng chỉ cười cho qua">Coi như đàn em · Biết cậu hay trêu</option>
+                <option value="Khá quý sự sáng sủa của cậu ấy, thỉnh thoảng nhận cà phê và trò chuyện thoải mái">Khá quý mến · Hay trò chuyện</option>
+                <option value="Giữ khoảng cách công sở lịch sự, nhưng thỉnh thoảng bị sự tinh quái của cậu làm bật cười">Giữ khoảng cách · Đôi lúc bật cười</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="pSwitch">Gu Switch 2 chiều &amp; Hướng tuyến tình cảm mong muốn</label>
+            <select id="pSwitch">
+              <option value="Ưu tiên Slow Burn tâm lý; Switch 2 chiều linh hoạt (có thể lật kèo); để mở hoàn toàn giữa Lâm Khải Minh, Kỷ Hoài Xuyên và Bùi Tự An">Slow Burn · Switch 2 chiều · Để mở cả 3 tuyến</option>
+              <option value="Tập trung hành trình Truy Thê Hỏa Tá Tràng thật gắt với Lâm Khải Minh; nữ chính bức tường sắt cực cứng, Switch 2 chiều">Truy Thê Hỏa Tá Tràng gắt (Lâm Khải Minh) · Switch 2 chiều</option>
+              <option value="Kiên quyết không tha thứ cho Lâm Khải Minh, nghiêng về mở route thật sự với Kỷ Hoài Xuyên">Nghiêng về Route Mở: Kỷ Hoài Xuyên</option>
+              <option value="Kiên quyết không tha thứ cho Lâm Khải Minh, nghiêng về mở route thật sự với Bùi Tự An">Nghiêng về Route Mở: Bùi Tự An</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pSecret">Bí mật riêng (Được giữ kín tuyệt đối)</label>
+            <textarea id="pSecret" placeholder="Ví dụ: Trong ngăn kéo ở nhà vẫn còn giữ cuộn băng/ảnh cũ từ hồi bé, hoặc từng âm thầm giúp trả một khoản nhỏ năm xưa nhưng chưa từng nói ra..."></textarea>
+            <span class="helper">Lâm Khải Minh và mọi nhân vật khác tuyệt đối không tự biết nội dung này.</span>
+          </div>
+
+          <button type="button" class="btn btn-ghost" id="fillDemoBtn">Điền nhanh mẫu gợi ý</button>
+        </form>
+
+        <div class="xml-box">
+          <div class="xml-head">
+            <span class="xml-title">&lt;user_profile&gt; XML Sẵn Sàng</span>
+            <span class="pill pill-amber">FemPOV · Tuổi Mở</span>
+          </div>
+          <pre class="xml-code" id="xmlPreview" aria-live="polite"></pre>
+          <div class="xml-actions">
+            <button type="button" class="btn btn-primary" id="copyXmlStartBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              Sao chép XML + Bắt đầu
+            </button>
+            <button type="button" class="btn btn-secondary" id="copyXmlBtn">Chỉ sao chép XML</button>
+          </div>
+          <span class="helper" style="margin-top: 12px;">Dán trực tiếp khối vừa sao chép vào phòng chat để bước ngay vào Mưa Đêm Thượng Hải.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYER GUIDE -->
+    <section id="guide">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Hướng Dẫn Nhập Vai</div>
+          <h2 class="section-title">Mẹo Chơi &amp; Các Lệnh Tiện Ích</h2>
+          <p class="section-desc">Không có nút chọn A/B cứng nhắc. Mọi bước ngoặt đều đến từ thái độ, ánh mắt và giới hạn mà bạn đặt ra.</p>
+        </div>
+      </div>
+
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>Giữ Đúng Chất "Bức Tường Sắt"</h3>
+          <ul class="guide-list">
+            <li>Bạn càng lịch sự, rạch ròi công tư và coi Lâm Khải Minh như một nhân viên bình thường, lớp vỏ điềm tĩnh của anh ta càng nhanh nứt vỡ.</li>
+            <li>Quan sát các dấu hiệu nhỏ: đốt ngón tay anh bấm trắng cạnh điện thoại khi thấy bạn nghe máy Kỷ Hoài Xuyên, hay cách vai anh cứng lại khi màn hình hiện tên bố.</li>
+            <li>Giang Vãn Ninh hoàn toàn chân thành và tốt bụng — đừng ngại đối thoại thẳng thắn với cô ấy để nhìn rõ sự thay đổi thật sự của Lâm Khải Minh.</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>Mở Route &amp; Chế Độ Thân Mật</h3>
+          <ul class="guide-list">
+            <li>Bạn hoàn toàn có quyền không tha thứ cho Lâm Khải Minh và tiến tới hôn nhân với <strong>Kỷ Hoài Xuyên</strong> hoặc mở lòng cùng <strong>Bùi Tự An</strong>.</li>
+            <li>Chế độ Thân Mật mặc định bật ở mức đậm (Switch 2 chiều, không cắt cảnh), nhưng luôn đặt <strong>tâm lý Slow Burn</strong> lên trước — không đẩy sớm làm loãng cảm xúc.</li>
+            <li>Kể cả khi xảy ra một khoảnh khắc mất kiểm soát giữa đêm mưa, điều đó không tự động xóa sổ chín năm tổn thương hay ép bạn mềm lòng.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cmd-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhu cầu của bạn</th>
+              <th>Lệnh gõ trong phòng chat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Chỉnh mức độ Thân Mật</td>
+              <td><code>/nsfw đậm</code> (mặc định) · <code>/nsfw nhẹ</code> · <code>/nsfw tắt</code></td>
+            </tr>
+            <tr>
+              <td>Đổi sắc thái không khí</td>
+              <td><code>/mood công-sở</code> · <code>/mood ghen-ngầm</code> · <code>/mood hỏa-tá-tràng</code> · <code>/mood tâm-lý-nặng</code> · <code>/mood ấm-áp</code></td>
+            </tr>
+            <tr>
+              <td>Chọn độ dài mỗi lượt</td>
+              <td><code>/length 1</code> (gọn sắc) · <code>/length 2</code> (mặc định) · <code>/length 3</code> (dài sâu)</td>
+            </tr>
+            <tr>
+              <td>Tua thời gian / đổi địa điểm</td>
+              <td><code>/tua [thời gian hoặc địa điểm]</code> (vd: <code>/tua tối thứ Sáu tại khu Pháp Tô Giới</code>)</td>
+            </tr>
+            <tr>
+              <td>Xem tóm tắt tình hình</td>
+              <td><code>/recap</code></td>
+            </tr>
+            <tr>
+              <td>Nhắn riêng ngoài cốt truyện</td>
+              <td><code>(OOC: ghi chú của bạn)</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TRANSFER PROMPT -->
+    <section id="transfer">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Lưu Trữ Dài Hạn</div>
+          <h2 class="section-title">Bộ Lệnh Chuyển Sinh Phòng Chat Mới</h2>
+          <p class="section-desc">Khi câu chuyện đã dài, dùng bộ lệnh 2 phần dưới đây để mang trọn 5 Chặng Hỏa Tá Tràng, cán cân 3 tuyến và khung hình đang dừng sang phòng chat mới.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="tab-row" role="tablist" aria-label="Chọn phần lệnh chuyển sinh">
+          <button type="button" class="tab-btn active" data-transfer="part1">Phần 1: Dán cuối phòng cũ (Xuất hồ sơ)</button>
+          <button type="button" class="tab-btn" data-transfer="part2">Phần 2: Dán đầu phòng mới (Nạp hồ sơ)</button>
+        </div>
+        <pre class="prompt-pre" id="transferPre"></pre>
+        <button type="button" class="btn btn-primary" id="copyTransferBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          Sao chép phần lệnh này
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Khung Hình Tàn Dư · Mưa Đêm Thượng Hải · Dành cho trải nghiệm nhập vai đô thị tâm lý.
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* === DATA === */
+      const TIMELINE = [
+        {
+          step: '01 · TUỔI THƠ',
+          title: 'Ánh Đèn Khung Hình TV',
+          desc: 'Bố mẹ Lâm Khải Minh là cặp đôi nổi tiếng thường xuyên xuất hiện trên truyền hình cùng con trai. Từ bé, bạn đã hay xem những chương trình ấy và thầm ngưỡng mộ cậu bé rạng rỡ sau màn ảnh.'
+        },
+        {
+          step: '02 · BI KỊCH NGẦM',
+          title: 'Mái Nhà Vỡ Sau Cánh Gà',
+          desc: 'Mẹ anh từ bỏ sự nghiệp vì gia đình, bố ngoại tình khiến mẹ tuyệt vọng tự sát rồi ông bố sa sút nợ nần. Giữa lúc suy sụp nhất, Giang Vãn Ninh đưa tay cứu rỗi — trở thành nỗi ám ảnh nhiều năm của anh.'
+        },
+        {
+          step: '03 · NĂM CẤP 3',
+          title: 'Chiếc Cầu Nối Bị Bỏ Lại',
+          desc: 'Chung lớp, chung bàn. Bạn thú nhận mình thích anh, nhưng anh lại lợi dụng bạn để tiếp cận Giang Vãn Ninh. Khi Vãn Ninh chuyển đi và anh trút giận, bạn nói sẽ không làm phiền nữa rồi chuyển lớp.'
+        },
+        {
+          step: '04 · CHÍN NĂM SAU',
+          title: 'Tái Ngộ Tại Tầng 19',
+          desc: 'Bạn đã hoàn toàn bước qua quá khứ, làm Tổ trưởng Sáng tạo tại Thượng Hải và sắp tiến tới hôn nhân với Kỷ Hoài Xuyên. Đúng lúc ấy, Lâm Khải Minh — đã buông bỏ Vãn Ninh — lại về làm cấp dưới của bạn.'
+        }
+      ];
+
+      const PLACES = [
+        { name: 'Tầng 19 · Phòng Họp Kính', desc: 'Nhìn xuống phố đêm Thượng Hải, màn hình TV chiếu bản dựng quảng cáo — nơi bạn làm việc trực tiếp cùng Lâm Khải Minh.' },
+        { name: 'Phòng Trưởng Phòng & Pantry', desc: 'Điểm giao giữa phòng bạn và phòng Thiết Kế: nơi Kỷ Hoài Xuyên pha trà bàn việc và Bùi Tự An hay đứng chờ sẵn.' },
+        { name: 'Sảnh Tầng 1 & Hầm Xe B2', desc: 'Nơi những cơn mưa tan tầm hay kéo theo sự xuất hiện bất ngờ của Cố Dã Phong hoặc ông bố Lâm Quốc Đống.' },
+        { name: 'Khu Pháp Tô Giới Cũ', desc: 'Những quán ăn trầm ấm dưới tán ngô đồng — nơi hẹn ăn tối cùng Kỷ Hoài Xuyên và tình cờ gặp lại Giang Vãn Ninh.' },
+        { name: 'Căn Hộ Riêng', desc: 'Khoảng lặng tách biệt khỏi ánh nhìn công sở, nơi mọi lớp phòng bị và sự lựa chọn thật sự được đặt lên bàn cân.' }
+      ];
+
+      const CHARACTERS = [
+        {
+          id: 'lkm',
+          group: 'ml',
+          accent: 'wine',
+          name: 'Lâm Khải Minh',
+          cn: '林启明 · Tuyết tùng khô & Cà phê đen',
+          age: '27 tuổi',
+          role: 'Nam chính trung tâm · Cấp dưới trực tiếp của bạn',
+          desc: 'Lớn lên trước ống kính truyền hình nhưng mang vết thương gia đình nặng nề. Đã hoàn toàn buông bỏ Giang Vãn Ninh. Trước mặt đồng nghiệp là cấp dưới sắc bén, lễ độ; phía sau lớp vỏ điềm tĩnh ấy là bản tính chiếm hữu âm ỉ đang bị thiêu đốt bởi bức tường sắt lạnh nhạt của bạn.',
+          meta1: 'Điểm yếu: Nỗi sợ lộ sự chật vật từ ông bố đòi tiền & nỗi sợ mất bạn vào tay Kỷ Hoài Xuyên.',
+          meta2: 'Hành trình: 5 Chặng Truy Thê Hỏa Tá Tràng · Slow Burn.'
+        },
+        {
+          id: 'khx',
+          group: 'route',
+          accent: 'amber',
+          name: 'Kỷ Hoài Xuyên',
+          cn: '纪怀川 · Gỗ đàn hương & Trà ô long',
+          age: '32 tuổi',
+          role: 'Tuyến Mở · Trưởng phòng (Sếp trực tiếp của cả hai)',
+          desc: 'Chín chắn, điềm đạm, đeo kính gọng titan mảnh. Đang trong giai đoạn mập mờ sâu sắc hướng tới hôn nhân với bạn. Công tư phân minh nhưng trực giác cực kỳ sắc bén — sớm nhận ra ánh mắt bất thường của Lâm Khải Minh và lặng lẽ vạch ranh giới bằng phong thái thượng phong.',
+          meta1: 'Điểm tựa: An toàn, tôn trọng ranh giới, luôn che chở gọn gàng trước Cố Dã Phong.',
+          meta2: 'Tuyến mở: Có thể tiến tới cầu hôn & hôn nhân thật sự.'
+        },
+        {
+          id: 'bta',
+          group: 'route',
+          accent: 'rain',
+          name: 'Bùi Tự An',
+          cn: '裴叙安 · Cam bergamot & Xà phòng sạch',
+          age: '23 tuổi',
+          role: 'Tuyến Mở · Đàn em phòng Thiết Kế bên cạnh',
+          desc: 'Ngoài ngoan hiền sáng sủa, bên trong là một chú cáo nhỏ tinh ranh. Vừa đọc vị được máu ghen ngầm của Lâm Khải Minh liền cố tình mang cà phê sang, gọi "chị" ngọt xớt và đứng sát bên bạn ngay trong tầm mắt đàn anh để chọc tức.',
+          meta1: 'Bề ngoài: Cún con lễ phép hay mượn cớ hỏi việc.',
+          meta2: 'Tuyến mở: Khi bạn mở lòng, sự chân thành và táo bạo hoàn toàn là thật.'
+        },
+        {
+          id: 'gvn',
+          group: 'catalyst',
+          accent: 'amber',
+          name: 'Giang Vãn Ninh',
+          cn: '江晚宁 · Bạn cũ năm cấp 3',
+          age: '27 tuổi',
+          role: 'Xúc tác · Bạch nguyệt quang quá khứ (Hiện ở Thượng Hải)',
+          desc: 'Bố mẹ là lính cứu hỏa hy sinh khi cứu người, dặn cô sống phải luôn biết giúp đỡ người khó khăn. Thật sự ấm áp, tốt bụng và chân thành với cả bạn. Năm xưa không chọn Lâm Khải Minh vì thấy bản thân bị mờ nhạt dưới cái bóng của anh. Nay có dịp hợp tác dự án cộng đồng với Tinh Dạ.',
+          meta1: 'Tính cách: Lương thiện thật sự, tuyệt đối không phải trà xanh.',
+          meta2: 'Vai trò: Phép thử chứng minh Lâm Khải Minh đã thật sự buông bỏ quá khứ.'
+        },
+        {
+          id: 'cdp',
+          group: 'catalyst',
+          accent: 'wine',
+          name: 'Cố Dã Phong',
+          cn: '顾野风 · Người yêu cũ "ché đỏ"',
+          age: '29 tuổi',
+          role: 'Ngòi nổ đời thực · Bạn trai cũ chia tay vẫn bám theo',
+          desc: 'Ích kỷ, sĩ diện và thích kiểm soát. Dù bạn đã chia tay dứt khoát vẫn không cam lòng, hay nhắn tin làm phiền lúc khuya hoặc bất ngờ chặn cổng tòa nhà Tinh Dạ — tạo ra những màn chạm mặt nảy lửa giữa ba người đàn ông quanh bạn.',
+          meta1: 'Mức độ: Đời thực tâm lý (quấy rối, chặn đường gây áp lực).',
+          meta2: 'Tác động: Kích hoạt máu ghen của Lâm Khải Minh và sự bảo vệ của Kỷ Hoài Xuyên.'
+        },
+        {
+          id: 'lqd',
+          group: 'catalyst',
+          accent: 'rain',
+          name: 'Lâm Quốc Đống',
+          cn: '林国栋 · Bố của Lâm Khải Minh',
+          age: '54 tuổi',
+          role: 'Ngòi nổ gia đình · Cựu gương mặt truyền hình sa sút',
+          desc: 'Từng hào nhoáng trên màn ảnh, sau biến cố ngoại tình khiến vợ tự sát thì sự nghiệp sụp đổ và ngập trong nợ nần. Thường xuyên gọi điện đòi tiền, thậm chí kéo tới sảnh công ty làm bẽ mặt con trai giữa đồng nghiệp.',
+          meta1: 'Mức độ: Đời thực tâm lý (vòi tiền, gây rối nơi công cộng).',
+          meta2: 'Tác động: Xé toạc lớp mặt nạ lịch lãm của Lâm Khải Minh trước mặt bạn.'
+        }
+      ];
+
+      const SCENES = [
+        {
+          id: 'scene1',
+          label: 'Cảnh 1 (Mặc định): Nhân viên mới sau 9 năm',
+          header: 'Thứ Hai, 16/11/2026 · 19:40 — Phòng Họp Kính B, Tầng 19, Tinh Dạ Truyền Thông, Thượng Hải (Mưa thu gõ nhẹ lên vách kính, ánh đèn phòng họp trầm ấm)',
+          body: `Mưa đêm tháng Mười Một rải những vệt nước mảnh dọc theo tấm kính sát sàn của tầng mười chín, làm nhòe đi dãy đèn đỏ vàng dưới đại lộ Nam Kinh Tây. Trong phòng họp kính B, màn hình TV lớn trên tường vẫn đang tạm dừng ở khung hình cuối của một bản dựng quảng cáo gia đình — ánh sáng vàng ấm từ màn hình hắt ngang mặt bàn họp phủ đầy storyboard và hai tách trà ô long còn bốc khói mỏng.
+
+Cánh cửa kính phòng họp khẽ đẩy ra. Kỷ Hoài Xuyên bước vào trước, dáng người cao ráo trong bộ vest xám tro phẳng phiu, sau lớp kính gọng titan mảnh là ánh mắt điềm đạm quen thuộc. Anh thuận tay đặt một tập hồ sơ nhân sự bìa xanh lên mép bàn, giọng trầm ấm cất lên giữa tiếng mưa rào ngoài cửa sổ:
+
+"Hồ sơ nhân sự mới của nhóm em đã duyệt xong rồi. Dự án cuối quý khá gấp nên anh điều cậu ấy về thẳng dưới quyền em phụ trách phần kịch bản hình ảnh."
+
+Kỷ Hoài Xuyên khẽ nghiêng người sang một bên, đặt tay lên khung cửa kính như ra hiệu cho người phía sau bước vào. Giọng anh hạ xuống đôi chút, mang theo sự quan tâm quen thuộc chỉ dành cho người thân cận: "Tối nay đừng tăng ca quá chín giờ, dưới sảnh mưa lớn, lát xong việc nhắn anh xuống hầm xe đợi."
+
+Ngay sau câu nói ấy, bóng dáng người đàn ông đứng ngoài hành lang bước hẳn vào trong ánh đèn phòng họp.
+
+Mùi tuyết tùng khô quyện hơi mưa lạnh thoảng qua không khí. Lâm Khải Minh mặc chiếc sơ mi đen cài kín cúc dưới lớp áo khoác dài màu than vừa giũ nước, cổ tay trái đeo chiếc đồng hồ kim loại mặt tối. Chín năm đủ để xóa đi nét non nớt của cậu học sinh năm cấp 3, chỉ còn lại đường nét gương mặt sắc sảo quá đỗi quen thuộc từ những khung hình truyền hình năm cũ — nay trầm lạnh, điềm tĩnh và kín kẽ hơn nhiều.
+
+Ánh mắt Lâm Khải Minh dừng lại rất nhanh trên bàn tay Kỷ Hoài Xuyên vừa thu về khỏi mép bàn, rồi nâng lên nhìn thẳng về phía bạn. Đốt ngón tay trỏ trái anh khẽ miết dọc sống tập tài liệu mang theo, nụ cười xã giao chuẩn mực hiện lên đúng một phần ba giây trước khi anh hơi cúi đầu, giọng trầm ổn và lịch sự như thể chín năm xa cách chưa từng để lại vết xước nào:
+
+"Chào Tổ trưởng. Tôi là Lâm Khải Minh, từ hôm nay về làm việc dưới sự hướng dẫn của Tổ trưởng. Mong sau này được chỉ giáo nhiều hơn."
+
+Ngoài hành lang kính ngay sát cửa, Bùi Tự An vừa ôm hai ly trà sữa ấm đi ngang qua, bước chân khựng lại nửa nhịp khi nhìn thấy người mới đứng bên trong. Cậu đàn em phòng Thiết Kế nhướng nhẹ khóe mắt, gõ hai ngón tay lên mặt kính trong suốt rồi cười tươi rói hướng về phía bạn, miệng mấp máy không thành tiếng: "Lát họp xong em mang bánh qua nhé."`
+        },
+        {
+          id: 'scene2',
+          label: 'Cảnh 2: Sảnh tầng 1 & Người yêu cũ chặn đường',
+          header: 'Thứ Tư, 18/11/2026 · 20:15 — Sảnh Đá Tầng 1, Tòa Tháp Tinh Dạ, Thượng Hải (Mưa tạt trắng xóa ngoài cửa xoay, ánh đèn sảnh vàng lạnh)',
+          body: `Giờ tan tầm đã qua được gần hai tiếng, sảnh đá tầng một của tòa tháp Tinh Dạ chỉ còn lác đác vài nhân viên ôm cặp đứng chờ xe gọi công nghệ dưới mái hiên. Cơn mưa lạnh hắt từng vệt nước chéo qua cánh cửa kính xoay.
+
+Ngay gần hàng cột đá cẩm thạch cạnh quầy lễ tân, Cố Dã Phong đã đứng chờ sẵn từ lúc nào, trên tay cầm một bó hoa hồng gói giấy đen hơi ẩm nước mưa. Vừa thấy bóng dáng bước ra khỏi cụm thang máy tầng cao, gã lập tức sải bước chắn ngang lối đi ra cửa chính, giọng nói mang theo vẻ khó chịu quen thuộc xen lẫn thứ tự tin lệch lạc của kẻ không chấp nhận bị bỏ lại:
+
+"Chặn số anh cả tuần nay, đổi lịch làm việc cũng không nói một tiếng, em định giận dỗi đến bao giờ nữa? Anh đứng ngoài mưa đợi gần tiếng đồng hồ rồi, lên xe nói chuyện tử tế đi."
+
+Cách đó chưa tới mười bước chân, tiếng bước chân nhẹ nhàng vang lên từ hướng thang máy nội bộ. Bùi Tự An cầm sẵn chiếc ô cán dài màu trong suốt bước nhanh lại gần, cố ý đứng chếch ngang vai tạo thành một góc chắn rất tự nhiên, khóe mắt cong lên nụ cười lễ phép nhưng câu chữ lại găm thẳng vào sự sĩ diện của người đối diện:
+
+"Chào anh ạ. Chị ấy tan ca muộn lắm rồi, với lại hình như chị không có hẹn với người ngoài công ty tối nay đâu."
+
+Cùng lúc ấy, cửa thang máy khu lãnh đạo vừa mở. Kỷ Hoài Xuyên tay cầm chìa khóa xe bước ra, ánh mắt sau gọng kính lập tức thu lại sự ấm áp thường ngày khi nhìn thấy Cố Dã Phong đang đứng chắn lối. Và ở ngay góc khuất sau chiếc cột đá phía bên trái sảnh, Lâm Khải Minh vừa kết thúc một cuộc điện thoại ngắn — màn hình máy anh còn chưa kịp tắt hẳn, ngón tay siết chặt lấy cạnh điện thoại đến trắng bệch khi ánh mắt khóa chặt vào cánh tay Cố Dã Phong đang giơ ra trước mặt bạn.`
+        },
+        {
+          id: 'scene3',
+          label: 'Cảnh 3: Đêm tăng ca & Cuộc gọi hẹn gia đình',
+          header: 'Thứ Sáu, 20/11/2026 · 21:30 — Khu Làm Việc Phòng Nội Dung, Tầng 19 Tinh Dạ, Thượng Hải (Đèn trần tắt bớt một nửa, mưa rơi lất phất ngoài kính)',
+          body: `Cả tầng mười chín gần như đã vắng lặng, chỉ còn tiếng quạt máy chiếu chạy đều đều và tiếng gõ bàn phím rời rạc. Trên bàn làm việc dài, hai bản in kịch bản quảng cáo vẫn đang trải rộng giữa những tờ giấy note vàng.
+
+Lâm Khải Minh ngồi ở ghế cạnh bên, tay áo sơ mi xắn lên nửa cẳng tay để lộ chiếc đồng hồ kim loại lạnh. Anh vừa đánh dấu xong đoạn chỉnh sửa cuối cùng bằng cây bút bi đen, đẩy nhẹ tập tài liệu sang phía bàn bạn. Đúng lúc ấy, chiếc điện thoại đặt úp bên cạnh máy tính của anh bỗng rung lên hai nhịp ngắn — màn hình sáng lên dòng tin nhắn hiển thị xem trước từ cái tên "Lâm Quốc Đống": "Cuối tuần này chuyển trước năm vạn, đừng để tao phải tới tận cái công ty Tinh Dạ kia tìm mày."
+
+Vai Lâm Khải Minh cứng lại đúng nửa giây. Anh nhanh tay lật úp màn hình điện thoại xuống mặt bàn như che giấu một vết nhơ không muốn ai chạm tới, yết hầu khẽ trượt xuống trước khi định cất tiếng bàn tiếp về kịch bản.
+
+Thế nhưng ngay khoảnh khắc đó, điện thoại của bạn trên bàn cũng rung lên, hiển thị cuộc gọi đến từ Kỷ Hoài Xuyên cùng dòng tin nhắn anh vừa gửi trước đó vài giây: "Anh vừa nói chuyện xong với mẹ anh, cuối tuần này đặt bàn ở khu Pháp Tô Giới nhé. Em xong việc chưa, anh lên đón."
+
+Ánh sáng từ màn hình điện thoại hắt lên mặt bàn gỗ tối màu. Đầu ngón tay Lâm Khải Minh đặt trên thân bút bi bỗng khựng hẳn lại; anh không rời mắt khỏi dòng chữ sáng trên màn hình kia, hơi thở lắng xuống nặng nề giữa căn phòng chỉ còn lại hai người.
+
+"Trưởng phòng Kỷ… gọi à?" Giọng Lâm Khải Minh hạ thấp hơn bình thường một tông, vừa như hỏi bâng quơ vừa khàn đi rất khẽ. "Chuyện hai người… định thật sự tiến tới hôn nhân sao?"`
+        }
+      ];
+
+      const TRANSFER = {
+        part1: `(OOC: LỆNH CHUYỂN SINH — TỔNG KẾT TOÀN BỘ HỒ SƠ ĐỂ CHUYỂN PHÒNG CHAT MỚI)
+
+Hãy DỪNG CÂU CHUYỆN NGAY TẠI ĐÂY.
+- KHÔNG đẩy cốt truyện thêm, KHÔNG viết tiếp cảnh hay lời thoại mới.
+- Chỉ dùng văn bản thuần, đề mục và gạch đầu dòng rõ ràng để tôi dễ đọc, rà soát và chỉnh sửa trước khi mang sang phòng chat mới.
+- TUYỆT ĐỐI KHÔNG tóm tắt qua loa, KHÔNG làm mềm hóa cốt cách Slow Burn / Truy Thê Hỏa Tá Tràng của Lâm Khải Minh, KHÔNG trà xanh hóa Giang Vãn Ninh và KHÔNG bịa thêm chi tiết chưa từng xảy ra. Nếu có chi tiết nào không còn nhớ chắc chắn, ghi thẳng là [Chưa rõ - cần người chơi bổ sung].
+
+Hãy viết bản HỒ SƠ CHUYỂN SINH đầy đủ, sắc nét theo đúng 8 MỤC dưới đây:
+
+====================================================================
+I. MỐC THỜI GIAN & KHÔNG GIAN HIỆN TẠI
+====================================================================
+- Thứ / Ngày / Tháng / Năm & Giờ cụ thể tại Thượng Hải:
+- Thời tiết, ánh sáng và bầu không khí hiện tại:
+- Địa điểm chính xác:
+
+====================================================================
+II. HỒ SƠ NỮ CHÍNH CỦA TÔI & TRẠNG THÁI HIỆN TẠI
+====================================================================
+- Tên, Cách xưng hô đang dùng với từng người (giữ nguyên tuổi nếu tôi từng tự khai báo; nếu để trống thì bắt buộc ghi [Để mở - trưởng thành]):
+- Ngoại hình, phong cách công sở và mức độ "bức tường sắt" đã thể hiện:
+- Trang phục, vật tùy thân/nhẫn/quà đang mang & tình trạng hiện tại:
+- Bí mật riêng của nhân vật tôi (ghi rõ phần nào ĐÃ LỘ, phần nào CHƯA LỘ):
+
+====================================================================
+III. TIẾN TRÌNH HỎA TÁ TRÀNG (LÂM KHẢI MINH) & CÁN CÂN 3 TUYẾN
+====================================================================
+- Chặng Hỏa Tá Tràng hiện tại của Lâm Khải Minh (Chặng 1 đến Chặng 5) & trạng thái Bức Tường Sắt của tôi:
+- Tâm lý hiện tại của Lâm Khải Minh (lớp vỏ công sở vs. mức độ ghen tuông, tự vả, chiếm hữu, áp lực gia đình):
+- Tiến độ tuyến Kỷ Hoài Xuyên (Trưởng phòng — mức độ mập mờ/hôn nhân, các mốc đã đạt, thái độ với Lâm Khải Minh):
+- Tiến độ tuyến Bùi Tự An (Đàn em phòng bên — mức độ trêu ngươi chọc ghen vs. chân thành táo bạo):
+- Hướng Route hiện tại tôi đang nghiêng về (Lâm Khải Minh / Kỷ Hoài Xuyên / Bùi Tự An / Chưa chốt):
+
+====================================================================
+IV. BIÊN NIÊN SỬ CÁC SỰ KIỆN & BƯỚC NGOẶT CHÍNH
+====================================================================
+- Các dự án công việc, lần tăng ca, buổi ăn tối hoặc đối thoại đâm trúng vết thương 9 năm trước.
+- Những lần chạm mặt ghen tuông giữa Lâm Khải Minh, Kỷ Hoài Xuyên và Bùi Tự An.
+- Các biến cố từ Giang Vãn Ninh, Cố Dã Phong và ông bố Lâm Quốc Đống (nếu đã xảy ra).
+- Các lời hứa, hiểu lầm, món đồ hoặc nút thắt chưa giải quyết.
+
+====================================================================
+V. TƯỜNG LỬA NHẬN THỨC & TRẠNG THÁI CÁC NHÂN VẬT KHÁC
+====================================================================
+1. ĐIỀU CÁC NHÂN VẬT ĐÃ BIẾT về tôi (ghi rõ ai biết gì, qua nguồn nào).
+2. ĐIỀU CÁC NHÂN VẬT TUYỆT ĐỐI CHƯA BIẾT (bí mật hồ sơ, suy nghĩ nội tâm, chuyện xảy ra khi họ vắng mặt).
+3. Trạng thái hiện tại của Giang Vãn Ninh, Cố Dã Phong và Lâm Quốc Đống.
+
+====================================================================
+VI. LỊCH SỬ THÂN MẬT & THẾ SWITCH 2 CHIỀU
+====================================================================
+- Mức độ va chạm thể xác/thân mật đã từng xảy ra (với ai, ở đâu, hoàn cảnh nào):
+- Thế Switch quen thuộc hoặc vừa diễn ra & thái độ sau đó:
+- Dấu vết vật lý hoặc chi tiết nhạy cảm còn lại (nếu có):
+
+====================================================================
+VII. KHUNG HÌNH ĐÓNG BĂNG CỦA CẢNH HIỆN TẠI
+====================================================================
+- Không gian chi tiết, ánh sáng, âm thanh và những người đang có mặt trong tầm nghe/nhìn.
+- Vị trí đứng/ngồi, khoảng cách cơ thể và đồ vật trên tay từng người ngay lúc dừng.
+- Trích chính xác 2–4 câu hành động hoặc lời thoại CUỐI CÙNG vừa diễn ra ngay trước lúc dừng.
+
+====================================================================
+VIII. GHI CHÚ VĂN PHONG, CHẾ ĐỘ & THỎA THUẬN RIÊNG
+====================================================================
+- Chế độ hiện tại: /nsfw (đậm/nhẹ/tắt), /mood, /length.
+- Mọi lưu ý riêng về nhịp độ, xưng hô hoặc hướng cốt truyện cần giữ nguyên.`,
+        part2: `(OOC: NẠP HỒ SƠ CHUYỂN SINH — TIẾP TỤC CÂU CHUYỆN TỪ PHÒNG CHAT CŨ)
+
+Dưới đây là toàn bộ HỒ SƠ CHUYỂN SINH 8 mục từ phòng chat trước. Hãy thực hiện đúng 5 yêu cầu sau:
+1. Ghi nhận toàn bộ thông tin bên dưới là sự thật cố định — không tự sửa, không xóa sự kiện đã diễn ra, không làm mềm hóa cốt cách Truy Thê Hỏa Tá Tràng của Lâm Khải Minh và không trà xanh hóa Giang Vãn Ninh.
+2. Giữ chặt Tường lửa nhận thức theo Mục V: từng nhân vật chỉ biết phần ĐÃ BIẾT, tuyệt đối không biết phần CHƯA BIẾT.
+3. Khôi phục chính xác Chặng Hỏa Tá Tràng (1–5), cán cân 3 tuyến tình cảm (tôn trọng quyền mở route Kỷ Hoài Xuyên / Bùi Tự An), trạng thái các ngòi nổ, chế độ /nsfw, /mood, /length và Nhật Ký Khung Hình ở cuối lượt.
+4. Giữ nguyên nguyên tắc nhập vai (không viết hộ lời thoại/hành động của tôi, tuyệt đối không tự gán tuổi nếu tôi để mở, không hỏi chọn A/B cuối lượt).
+5. Tóm tắt nối nhịp thật gọn trong 2–3 câu ngay tại KHUNG HÌNH ĐÓNG BĂNG (Mục VII), rồi tiếp tục câu chuyện tự nhiên ngay từ đúng khoảnh khắc đó.
+
+--- BẮT ĐẦU HỒ SƠ CHUYỂN SINH ---
+
+[Dán toàn bộ bản Hồ Sơ Chuyển Sinh 8 mục từ phòng chat cũ vào đây]
+
+--- KẾT THÚC HỒ SƠ CHUYỂN SINH ---`
+      };
+
+      /* === HELPERS === */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg);
+        }
+      }
+
+      function escXmlAttr(val) {
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function escXmlText(val) {
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      /* === RENDER RAIN === */
+      const rainLayer = document.getElementById('rainLayer');
+      if (rainLayer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 24; i++) {
+          const drop = document.createElement('span');
+          drop.className = 'rain-streak';
+          drop.style.left = ((i * 4.3 + (i % 3) * 1.7) % 100) + '%';
+          drop.style.animationDuration = (1.6 + (i % 5) * 0.35) + 's';
+          drop.style.animationDelay = ((i * 0.27) % 2.4) + 's';
+          frag.appendChild(drop);
+        }
+        rainLayer.appendChild(frag);
+      }
+
+      /* === RENDER TIMELINE & PLACES === */
+      document.getElementById('timelineGrid').innerHTML = TIMELINE.map(t => `
+        <article class="timeline-card">
+          <span class="timeline-step">${t.step}</span>
+          <h3>${t.title}</h3>
+          <p>${t.desc}</p>
+        </article>
+      `).join('');
+
+      document.getElementById('placesGrid').innerHTML = PLACES.map(p => `
+        <article class="place-card">
+          <h4>${p.name}</h4>
+          <p>${p.desc}</p>
+        </article>
+      `).join('');
+
+      /* === RENDER CHARACTERS === */
+      const charGrid = document.getElementById('charGrid');
+      function renderChars(filter) {
+        const list = filter === 'all' ? CHARACTERS : CHARACTERS.filter(c => c.group === filter);
+        charGrid.innerHTML = list.map(c => `
+          <article class="char-card" data-accent="${c.accent}">
+            <div class="char-top">
+              <div>
+                <h3 class="char-name">${c.name}</h3>
+                <div class="char-cn">${c.cn}</div>
+              </div>
+              <span class="char-age">${c.age}</span>
+            </div>
+            <div class="char-role">${c.role}</div>
+            <p class="char-desc">${c.desc}</p>
+            <div class="char-meta">
+              <span>${c.meta1}</span>
+              <span><strong>${c.meta2}</strong></span>
+            </div>
+          </article>
+        `).join('');
+      }
+      renderChars('all');
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderChars(btn.dataset.filter);
+        });
+      });
+
+      /* === RENDER OPENING SCENES === */
+      let activeSceneIdx = 0;
+      const sceneTabs = document.getElementById('sceneTabs');
+      const sceneHeader = document.getElementById('sceneHeader');
+      const sceneBody = document.getElementById('sceneBody');
+
+      function renderScene(idx) {
+        activeSceneIdx = idx;
+        const s = SCENES[idx];
+        sceneHeader.textContent = s.header;
+        sceneBody.textContent = s.body;
+        sceneTabs.querySelectorAll('.tab-btn').forEach((b, i) => {
+          b.classList.toggle('active', i === idx);
+        });
+      }
+
+      sceneTabs.innerHTML = SCENES.map((s, i) =>
+        `<button type="button" class="tab-btn ${i === 0 ? 'active' : ''}" data-idx="${i}">${s.label}</button>`
+      ).join('');
+
+      sceneTabs.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => renderScene(Number(btn.dataset.idx)));
+      });
+      renderScene(0);
+
+      document.getElementById('copySceneBtn').addEventListener('click', () => {
+        const s = SCENES[activeSceneIdx];
+        copyText(`*${s.header}*\n\n${s.body}`, 'Đã sao chép cảnh mở màn!');
+      });
+
+      /* === XML PROFILE BUILDER === */
+      const fields = {
+        name: document.getElementById('pName'),
+        age: document.getElementById('pAge'),
+        pronouns: document.getElementById('pPronouns'),
+        look: document.getElementById('pLook'),
+        traits: document.getElementById('pTraits'),
+        ky: document.getElementById('pKy'),
+        bui: document.getElementById('pBui'),
+        sw: document.getElementById('pSwitch'),
+        secret: document.getElementById('pSecret')
+      };
+
+      const xmlPreview = document.getElementById('xmlPreview');
+
+      function buildXml() {
+        const name = fields.name.value.trim() || 'Tên_Nữ_Chính';
+        const age = fields.age.value.trim() || 'để mở (trưởng thành)';
+        const pronouns = fields.pronouns.value.trim() || 'Tôi - cậu với Lâm Khải Minh; em - anh với Kỷ Hoài Xuyên; chị - em với Bùi Tự An';
+        const look = fields.look.value.trim() || 'Tóc đen dài gọn gàng, phong cách công sở thanh lịch, ánh mắt điềm tĩnh khó đoán';
+        const traits = fields.traits.value.trim() || 'Bức tường sắt chuyên nghiệp, lịch sự nhưng lạnh nhạt với quá khứ, làm việc dứt khoát';
+        const ky = fields.ky.value;
+        const bui = fields.bui.value;
+        const sw = fields.sw.value;
+        const secret = fields.secret.value.trim() || 'Vẫn giữ một kỷ vật nhỏ từ chín năm trước ở đáy ngăn kéo nhưng chưa từng cho ai biết.';
+
+        return `<user_profile>
+  <protagonist name="${escXmlAttr(name)}" gender="Nữ (FemPOV)" age="${escXmlAttr(age)}" pronouns="${escXmlAttr(pronouns)}" />
+  <appearance look="${escXmlAttr(look)}" traits="${escXmlAttr(traits)}" />
+  <relationships ky_hoai_xuyen="${escXmlAttr(ky)}" bui_tu_an="${escXmlAttr(bui)}" switch_preference="${escXmlAttr(sw)}" />
+  <secrets ooc_only="true">${escXmlText(secret)}</secrets>
+</user_profile>`;
+      }
+
+      function updateXml() {
+        xmlPreview.textContent = buildXml();
+      }
+
+      Object.values(fields).forEach(el => {
+        el.addEventListener('input', updateXml);
+        el.addEventListener('change', updateXml);
+      });
+      updateXml();
+
+      document.getElementById('fillDemoBtn').addEventListener('click', () => {
+        fields.name.value = 'Thẩm Nghiễn';
+        fields.age.value = '';
+        fields.pronouns.value = 'Tôi - cậu với Lâm Khải Minh; em - anh với Kỷ Hoài Xuyên; chị - em với Bùi Tự An';
+        fields.look.value = 'Cao 1m66, tóc đen dài hay búi thấp gọn gàng, mặc sơ mi lụa trắng phối quần âu đen, cổ tay đeo đồng hồ dây da mảnh';
+        fields.traits.value = 'Bức tường sắt chuẩn mực, nói chuyện mềm mỏng nhưng rạch ròi ranh giới, coi Lâm Khải Minh hoàn toàn là cấp dưới mới vào nhóm';
+        fields.secret.value = 'Năm cấp 3 từng viết một bức thư tạm biệt cho Lâm Khải Minh trước khi chuyển lớp nhưng cuối cùng đã xé bỏ và không bao giờ nhắc lại.';
+        updateXml();
+        showToast('Đã điền mẫu gợi ý (tuổi giữ nguyên để mở)!');
+      });
+
+      document.getElementById('copyXmlBtn').addEventListener('click', () => {
+        copyText('```xml\n' + buildXml() + '\n```', 'Đã sao chép khối XML <user_profile>!');
+      });
+
+      document.getElementById('copyXmlStartBtn').addEventListener('click', () => {
+        copyText('```xml\n' + buildXml() + '\n```\n\nBắt đầu', 'Đã sao chép XML + Bắt đầu! Dán ngay vào phòng chat.');
+      });
+
+      /* === TRANSFER PROMPT === */
+      let activeTransfer = 'part1';
+      const transferPre = document.getElementById('transferPre');
+      function renderTransfer(key) {
+        activeTransfer = key;
+        transferPre.textContent = TRANSFER[key];
+        document.querySelectorAll('[data-transfer]').forEach(b => {
+          b.classList.toggle('active', b.dataset.transfer === key);
+        });
+      }
+      document.querySelectorAll('[data-transfer]').forEach(btn => {
+        btn.addEventListener('click', () => renderTransfer(btn.dataset.transfer));
+      });
+      renderTransfer('part1');
+
+      document.getElementById('copyTransferBtn').addEventListener('click', () => {
+        copyText(TRANSFER[activeTransfer], 'Đã sao chép bộ lệnh Chuyển Sinh!');
+      });
+    })();
+  </script>
+</body>
+</html>
